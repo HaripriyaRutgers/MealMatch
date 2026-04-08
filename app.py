@@ -24,26 +24,35 @@ def recommend():
     diet = data.get("diet")
     allergy = data.get("allergy")
     calories = data.get("calories")
+    cuisine = data.get("cuisine")
 
     print("DATA RECEIVED:", data)  # debug
 
-    query = "SELECT name, calories FROM recipes WHERE 1=1"
+    query = "SELECT name, cuisine, recipe, calories FROM recipes WHERE 1=1"
     params = []
-
-    if diet:
+    if diet == "veg":
         query += " AND diet = ?"
-        params.append(diet)
+        params.append("veg")
+
+    elif diet == "non-veg":
+        query += " AND (diet = ? OR diet = ?)"
+        params.append("non-veg")
+        params.append("veg")
 
     if calories:
         query += " AND calorie_level = ?"
         params.append(calories)
+
+    if cuisine:
+        query += " AND cuisine = ?"
+        params.append(cuisine)
 
     if allergy == "nuts":
         query += " AND contains_nuts = 0"
     elif allergy == "dairy":
         query += " AND contains_dairy = 0"
 
-    query += " LIMIT 5"
+    query += " LIMIT 50"
 
     conn = sqlite3.connect("recipes.db")
     cursor = conn.cursor()
@@ -57,7 +66,7 @@ def recommend():
 
     conn.close()
 
-    return jsonify([{"name": r[0], "calories": r[1]} for r in results])
+    return jsonify([{"name": r[0], "cuisine": r[1], "recipe": r[2], "calories": r[3]} for r in results])
 
 if __name__ == "__main__":
     print("Starting Flask server...")  # optional debug
