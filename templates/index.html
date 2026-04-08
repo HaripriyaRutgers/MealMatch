@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Recipe Recommender</title>
+</head>
+<body>
+    <h1>What Should I Eat?</h1>
+
+    <label>Diet:</label>
+    <select id="diet">
+        <option value="">Any</option>
+        <option value="veg">Vegetarian</option>
+        <option value="non-veg">Non-Veg</option>
+    </select>
+
+    <label>Allergy:</label>
+    <select id="allergy">
+        <option value="">None</option>
+        <option value="nuts">Nuts</option>
+        <option value="dairy">Dairy</option>
+    </select>
+
+    <label>Calories:</label>
+    <select id="calories">
+        <option value="">Any</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+    </select>
+
+    <button onclick="getRecommendations()">Recommend</button>
+
+    <ul id="results"></ul>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
