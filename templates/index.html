@@ -1,51 +1,536 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Recipe Recommender</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealMatch — Find Your Next Meal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --green:        #2e7d52;
+            --green-hover:  #246641;
+            --green-mid:    #3d9a65;
+            --green-light:  #eaf4ef;
+            --green-text:   #1a5c38;
+            --bg:           #f7f5f2;
+            --card:         #ffffff;
+            --border:       #e6e2dc;
+            --muted:        #9e9894;
+            --text:         #1a1a1a;
+            --text-sub:     #5a5550;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+        .logo span { color: var(--green); }
+
+        .tab-nav { display: flex; gap: 4px; }
+        .tab-btn {
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn.active {
+            background: var(--green-light);
+            color: var(--green-text);
+            font-weight: 600;
+        }
+        .tab-btn:hover:not(.active) { color: var(--text); background: #f0ede9; }
+
+        /* ── Tabs ── */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── Hero ── */
+        .hero {
+            text-align: center;
+            padding: 56px 24px 36px;
+        }
+        .hero h1 {
+            font-size: clamp(26px, 4.5vw, 44px);
+            font-weight: 700;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+        .hero h1 em { font-style: normal; color: var(--green); }
+        .hero p { margin-top: 10px; color: var(--muted); font-size: 15px; }
+
+        /* ── Filter Card ── */
+        .filter-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px 28px 24px;
+            max-width: 760px;
+            margin: 0 auto 36px;
+        }
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+        @media (min-width: 540px) {
+            .filters { grid-template-columns: repeat(4, 1fr); }
+        }
+        .filter-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .filter-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            background: #faf9f7;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%239e9894' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            appearance: none;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .filter-group select:focus { outline: none; border-color: var(--green); }
+
+        /* ── Substitution Panel ── */
+        .sub-panel {
+            display: none;
+            margin-top: 18px;
+            padding: 16px;
+            background: var(--green-light);
+            border-radius: 12px;
+            border: 1px solid #c8e6d4;
+        }
+        .sub-panel.visible { display: block; }
+        .sub-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .sub-panel-header h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--green-text);
+        }
+        .sub-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .sub-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            background: var(--card);
+            border: 1px solid #c8e6d4;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--green-text);
+        }
+        .sub-chip .arrow { color: var(--green); font-weight: 700; }
+        .sub-custom {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .sub-custom input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1.5px solid #c8e6d4;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            background: var(--card);
+            color: var(--text);
+        }
+        .sub-custom input:focus { outline: none; border-color: var(--green); }
+        .sub-custom input::placeholder { color: var(--muted); }
+        .sub-add-btn {
+            padding: 8px 14px;
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+        .sub-add-btn:hover { background: var(--green-hover); }
+
+        /* ── CTA Button ── */
+        .btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+        .btn:hover { background: var(--green-hover); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { background: #b8cfc3; cursor: not-allowed; }
+
+        /* ── Loading ── */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 48px 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .spinner {
+            width: 32px; height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Results ── */
+        #results-section { max-width: 760px; margin: 0 auto; padding: 0 24px 64px; }
+        .results-heading {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+        .results-grid { display: grid; gap: 14px; }
+
+        /* ── Recipe Card ── */
+        .recipe-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .recipe-card:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+            transform: translateY(-2px);
+        }
+        .card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .card-top h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+        .badges { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+        .badge {
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-cuisine { background: var(--green-light); color: var(--green-text); }
+        .badge-cal { background: #fdf6ee; color: #9a6022; }
+        .recipe-text { font-size: 14px; color: var(--text-sub); line-height: 1.65; }
+        .sub-tips {
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: var(--green-light);
+            border-radius: 8px;
+            border-left: 3px solid var(--green);
+        }
+        .sub-tips-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--green-text);
+            margin-bottom: 6px;
+        }
+        .sub-tips-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .sub-tip-item {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+        .sub-tip-item span { color: var(--green); font-weight: 600; }
+
+        /* ── Empty / Error ── */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--muted);
+        }
+        .empty-state .icon { font-size: 38px; margin-bottom: 10px; }
+        .empty-state p { font-size: 14px; }
+
+        /* ── Analytics Dashboard ── */
+        .insights-wrapper {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 40px 24px 64px;
+        }
+        .insights-header { margin-bottom: 28px; }
+        .insights-header h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+        .insights-header p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+        .stat-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--green-light);
+            color: var(--green-text);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .insights-grid {
+            display: grid;
+            gap: 20px;
+        }
+        @media (min-width: 600px) {
+            .insights-grid { grid-template-columns: repeat(2, 1fr); }
+            .insights-grid .wide { grid-column: 1 / -1; }
+        }
+
+        .insight-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+        }
+        .insight-card h3 {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .bar-row:last-child { margin-bottom: 0; }
+        .bar-label {
+            font-size: 13px;
+            font-weight: 500;
+            width: 130px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .bar-track {
+            flex: 1;
+            height: 8px;
+            background: #f0ede9;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            background: var(--green);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .bar-count {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            width: 28px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .filter-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 11px;
+            background: var(--green-light);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--green-text);
+            margin: 3px;
+        }
+        .filter-tag .ft-type {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 24px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .no-data .icon { font-size: 28px; margin-bottom: 8px; }
+
+        .insights-loading {
+            text-align: center;
+            padding: 80px 24px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .insights-loading .spinner { margin: 0 auto 12px; }
+    </style>
 </head>
 <body>
-    <h1>What Should I Eat?</h1>
 
-    <label>Diet:</label>
-    <select id="diet">
-        <option value="">Any</option>
-        <option value="veg">Vegetarian</option>
-        <option value="non-veg">Non-Veg</option>
-    </select>
+    <header>
+        <div class="logo">Meal<span>Match</span></div>
+        <nav class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('discover', this)">🍽 Discover</button>
+            <button class="tab-btn" onclick="switchTab('insights', this)">📊 Insights</button>
+        </nav>
+    </header>
 
-    <label>Allergy:</label>
-    <select id="allergy">
-        <option value="">None</option>
-        <option value="nuts">Nuts</option>
-        <option value="dairy">Dairy</option>
-    </select>
+    <main>
+        <!-- ── Discover Tab ── -->
+        <div id="tab-discover" class="tab-panel active">
+            <section class="hero">
+                <h1>What should you eat <em>today?</em></h1>
+                <p>Set your preferences and we'll find the perfect meal for you.</p>
+            </section>
 
-    <label>Calories:</label>
-    <select id="calories">
-        <option value="">Any</option>
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-    </select>
+            <div class="filter-card" style="margin: 0 24px 36px; max-width: 760px; margin-left: auto; margin-right: auto;">
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>🥗 Diet</label>
+                        <select id="diet" onchange="updateSubPanel()">
+                            <option value="">Any</option>
+                            <option value="veg">🥦 Vegetarian</option>
+                            <option value="non-veg">🍖 Non-Veg</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>⚠️ Allergy</label>
+                        <select id="allergy" onchange="updateSubPanel()">
+                            <option value="">None</option>
+                            <option value="nuts">🥜 Nuts</option>
+                            <option value="dairy">🥛 Dairy</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>🔥 Calories</label>
+                        <select id="calories">
+                            <option value="">Any</option>
+                            <option value="low">🥬 Low</option>
+                            <option value="medium">⚖️ Medium</option>
+                            <option value="high">🔥 High</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>🌍 Cuisine</label>
+                        <select id="cuisine">
+                            <option value="">Any</option>
+                            <option value="American">🍔 American</option>
+                            <option value="Indian">🍛 Indian</option>
+                            <option value="Italian">🍝 Italian</option>
+                            <option value="Chinese">🥡 Chinese</option>
+                            <option value="Mexican">🌮 Mexican</option>
+                            <option value="Japanese">🍣 Japanese</option>
+                            <option value="Middle Eastern">🧆 Middle Eastern</option>
+                            <option value="Thai">🍜 Thai</option>
+                            <option value="Greek">🫒 Greek</option>
+                            <option value="Global">🌐 Global</option>
+                        </select>
+                    </div>
+                </div>
 
-    <label>Cuisine:</label>
-    <select id="cuisine">
-        <option value="">Any</option>
-        <option value="American">American</option>
-        <option value="Indian">Indian</option>
-        <option value="Italian">Italian</option>
-        <option value="Chinese">Chinese</option>
-        <option value="Mexican">Mexican</option>
-        <option value="Japanese">Japanese</option>
-        <option value="Middle Eastern">Middle Eastern</option>
-        <option value="Thai">Thai</option>
-        <option value="Greek">Greek</option>
-        <option value="Global">Global</option>
-    </select>
+                <!-- Substitution Panel -->
+                <div class="sub-panel" id="sub-panel">
+                    <div class="sub-panel-header">
+                        <h4>🔄 Ingredient Substitutions</h4>
+                    </div>
+                    <div class="sub-chips" id="sub-chips"></div>
+                    <div class="sub-custom">
+                        <input id="sub-from" type="text" placeholder="Ingredient (e.g. egg)">
+                        <input id="sub-to" type="text" placeholder="Replace with (e.g. flax egg)">
+                        <button class="sub-add-btn" onclick="addCustomSub()">+ Add</button>
+                    </div>
+                </div>
 
-    <button onclick="getRecommendations()">Recommend</button>
+                <button class="btn" id="recommend-btn" onclick="getRecommendations()">Find My Meals</button>
+            </div>
 
-    <ul id="results"></ul>
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Finding the best meals for you…
+            </div>
+
+            <section id="results-section"></section>
+        </div>
+
+        <!-- ── Insights Tab ── -->
+        <div id="tab-insights" class="tab-panel">
+            <div class="insights-wrapper">
+                <div class="insights-header">
+                    <h2>Insights</h2>
+                    <p>What MealMatch users are cooking up</p>
+                </div>
+                <div id="analytics-content">
+                    <div class="insights-loading">
+                        <div class="spinner"></div>
+                        Loading insights…
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
     <script src="/static/script.js"></script>
 </body>
